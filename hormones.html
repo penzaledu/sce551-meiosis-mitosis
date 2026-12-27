@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plant Messengers: Phytohormones</title>
+<meta name="claude:search" content="An interactive biology explainer on five phytohormones: auxin, gibberellin, cytokinin, abscisic acid and ethylene. Pick a hormone and drag a pull tab to see its effect on a drawn plant, then try a short quiz.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f5f7f4;--card:#fff;--ink:#17251f;--mute:#55655d;--sky:#e3f1f8;--edge:#347a53;--soil:#a9805c}
+@media (prefers-color-scheme:dark){:root{--bg:#111815;--card:#1a241f;--ink:#e8f1ec;--mute:#a3b5ac;--sky:#1d2f38;--edge:#5fb584;--soil:#6d513b}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:.2em 0}h2{font-size:1.15rem;margin:.6em 0 .2em}p{margin:.3em 0;color:var(--mute)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:9px 12px}
+button[aria-pressed=true]{background:var(--edge);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Plant Messengers: Phytohormones</h1>
+<p>Chemical messengers that stimulate and coordinate plant responses at low concentrations. Made in one organ and carried through the phloem to target organs.</p>
+
+<div class="row" id="tabs"></div>
+
+<style>
+svg{width:100%;background:var(--sky);border-radius:16px;display:block}
+#pull{width:100%;height:44px;accent-color:var(--edge)}
+ul{margin:.3em 0;padding-left:1.2em}
+</style>
+<svg id="scene" viewBox="0 0 360 300" role="img" aria-label="Plant responding to the chosen hormone"></svg>
+<label for="pull"><b>PULL ›</b> to let the hormone act</label>
+<input id="pull" type="range" min="0" max="100" value="0">
+<h2 id="name"></h2>
+<ul id="facts"></ul>
+
+<style>
+#quiz{background:var(--card);border-radius:16px;padding:12px;margin-top:16px}
+</style>
+<section id="quiz">
+<h2>Which hormone?</h2>
+<p id="q"></p>
+<div class="row" id="opts"></div>
+<p id="fb" aria-live="polite"></p>
+<button id="nextq">Next question</button>
+</section>
+</main>
+
+<script>
+const H=[
+['Auxin',['Controls phototropism and geotropism.','Promotes cell growth and elongation in roots and shoots.']],
+['Gibberellin',['Promotes stem elongation and growth of leaves, flowers and fruits.','Stimulates seed germination and flowering in dwarf plants.']],
+['Cytokinin',['Promotes cell division and elongation in roots and stems when auxin is present.','Encourages lateral bud growth and delays leaf ageing (senescence).']],
+['Abscisic acid',['Inhibits plant growth and induces seed dormancy.','Closes stomata during drought and causes mature leaves, flowers and fruits to drop (abscission).']],
+['Ethylene',['Promotes fruit ripening.','Triggers ageing (senescence) and the dropping (abscission) of leaves and fruits.']]];
+const $=i=>document.getElementById(i);
+let cur=0;
+const mix=(a,b,f)=>{const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));const q=p(b);return 'rgb('+p(a).map((v,i)=>Math.round(v+(q[i]-v)*f))+')'};
+const leaf=(x,y,r,s=1,c='#4a9e5c')=>`<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0Q22 -20 48 0Q22 20 0 0Z" fill="${c}"/>`;
+const stem=d=>`<path d="${d}" fill="none" stroke="#3f8a4e" stroke-width="7" stroke-linecap="round"/>`;
+const flower=(x,y,s)=>s>0?`<g transform="translate(${x} ${y}) scale(${s})">${[0,72,144,216,288].map(a=>`<ellipse cy="-11" rx="7" ry="11" fill="#e8799b" transform="rotate(${a})"/>`).join('')}<circle r="6" fill="#f4c84a"/></g>`:'';
+const text=(x,y,t)=>`<text x="${x}" y="${y}" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">${t}</text>`;
+const seed=(x,y,f)=>(f>0?`<path d="M${x} ${y}q${12*f} ${-12*f} ${2*f} ${-38*f}" stroke="#6bb35a" stroke-width="4" fill="none"/>`+leaf(x+2*f,y-38*f,-30,.35*f):'')+`<ellipse cx="${x}" cy="${y}" rx="12" ry="8" fill="#7a5230"/>`;
+const ground='<rect y="240" width="360" height="60" fill="var(--soil)"/>';
+
+const scenes=[
+f=>{ // auxin
+ const x=180+75*f,y=110-10*f;
+ return `<circle cx="315" cy="55" r="24" fill="#f4c84a" opacity="${.5+.5*f}"/><path d="M283 68l-25 10M290 82l-20 20" stroke="#f4c84a" stroke-width="4"/>`+ground+
+ `<path d="M180 240q-4 ${20+25*f} 0 ${25+28*f}M180 252q-20 8 -26 ${16+12*f}M180 258q18 8 25 ${14+12*f}" stroke="#eadcc0" stroke-width="4" fill="none"/>`+
+ stem(`M180 240Q180 ${165-10*f} ${x} ${y}`)+leaf(x,y,-140+110*f)+leaf(x,y,-40+70*f)+
+ text(80,40,'Shoot bends to light')+text(285,285,'Root grows down')},
+f=>{ // gibberellin
+ const y=200-130*f,s=.6+.5*f;
+ return ground+stem(`M110 240L110 ${y}`)+leaf(110,240-(240-y)*.4,-20,s)+leaf(110,240-(240-y)*.65,200,s)+flower(110,y-4,f*1.2)+
+ seed(270,248,f)+text(110,285,'Dwarf plant')+text(270,285,'Seed germinates')},
+f=>{ // cytokinin
+ const b=(y,d)=>f>0?stem(`M180 ${y}q${d*30*f} ${-5*f} ${d*65*f} ${-35*f}`)+leaf(180+d*65*f,y-35*f,d>0?-35:215,.8*f):'';
+ return ground+stem('M180 240L180 70')+b(195,-1)+b(160,1)+b(125,-1)+leaf(180,70,-90)+leaf(180,220,-10,1,'#4a9e5c')+leaf(180,220,190,1,'#4a9e5c')+
+ `<circle cx="180" cy="195" r="6" fill="#9ad66f"/><circle cx="180" cy="160" r="6" fill="#9ad66f"/><circle cx="180" cy="125" r="6" fill="#9ad66f"/>`+
+ text(180,285,'Side buds grow, leaves stay green')},
+f=>{ // ABA
+ const gap=14*(1-f);
+ return ground+stem('M110 240L110 90')+leaf(110,90,-90)+leaf(110,140,-25)+
+ leaf(110+10*f,185+52*f,190-20*f,1,mix('#4a9e5c','#b99a3c',f))+
+ `<circle cx="265" cy="85" r="55" fill="var(--card)"/><ellipse cx="${265-9-gap/2}" cy="85" rx="12" ry="32" fill="#6bb35a"/><ellipse cx="${265+9+gap/2}" cy="85" rx="12" ry="32" fill="#6bb35a"/>`+
+ text(265,160,f>.9?'Stoma closed':f<.1?'Stoma open':'Stoma closing')+seed(265,248,0)+text(265,285,'Seed stays dormant')+text(110,285,'Old leaf drops')},
+f=>{ // ethylene
+ const c=f<.5?mix('#6faa3f','#f2b632',f*2):mix('#f2b632','#d9412f',f*2-1), d=Math.max(0,f-.6)/.4;
+ return ground+stem('M180 240L180 70M180 120q35 -15 70 0')+leaf(180,70,-100,1,mix('#4a9e5c','#d9b23a',f))+
+ leaf(180-35*d,160+77*d,190-25*d,1,mix('#4a9e5c','#b98a32',f))+leaf(180+45*d,190+47*d,-20+30*d,1,mix('#4a9e5c','#b98a32',f))+
+ `<path d="M250 120v${12}" stroke="#3f8a4e" stroke-width="4" opacity="${1-d}"/><circle cx="${250+12*d}" cy="${152+72*d}" r="22" fill="${c}"/>`+
+ text(100,35,'Fruit ripens')+text(180,285,'Leaves and fruit drop')}];
+
+function draw(){
+ $('scene').innerHTML=scenes[cur]($('pull').value/100);
+ $('name').textContent=H[cur][0];
+ $('facts').innerHTML=H[cur][1].map(t=>'<li>'+t+'</li>').join('');
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
+}
+H.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{cur=i;$('pull').value=0;draw()};$('tabs').appendChild(b)});
+$('pull').oninput=draw;
+
+const Q=[['A shoot on a windowsill bends towards the light.',0],['A dwarf plant grows tall and starts to flower.',1],['Lateral buds grow and old leaves stay green longer.',2],['During a drought, the stomata close.',3],['Green bananas turn yellow and ripe.',4],['A seed stays dormant and does not germinate yet.',3],['A seed begins to germinate.',1]];
+let qi=0,score=0,done=false;
+function ask(){
+ done=false;$('fb').textContent='';$('q').textContent=(qi+1)+'/'+Q.length+': '+Q[qi][0];
+ $('opts').innerHTML='';
+ H.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{
+  if(done)return;done=true;const ok=i===Q[qi][1];if(ok)score++;
+  $('fb').textContent=(ok?'Correct. ':'Not quite, it is '+H[Q[qi][1]][0]+'. ')+'Score: '+score+'/'+(qi+1);
+ };$('opts').appendChild(b)});
+}
+$('nextq').onclick=()=>{qi=(qi+1)%Q.length;if(!qi)score=0;ask()};
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({cur,v:$('pull').value,qi,score}));
+const start=d=>{cur=d?.cur??0;$('pull').value=d?.v??0;qi=d?.qi??0;score=d?.score??0;draw();ask()};
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body>
+</html>
